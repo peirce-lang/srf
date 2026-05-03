@@ -284,9 +284,30 @@ The SRF URI Specification v1.0 defines the URI scheme (`srf://lens_id/source_id/
 
 ---
 
-## 10. Open Questions (Deferred)
+## 10. Lens Governance
 
-**Lens registry.** This specification does not define a lens registry. Lenses are referenced by `lens_id` string. How `lens_id`s are minted, governed, and discovered is left to the community. A central registry, a distributed naming convention, or a DNS-style delegation are all compatible with this specification.
+Lenses are authored and maintained by communities. This is not a technical detail — it is the architectural stance that makes SRF different from every prior attempt at semantic interoperability.
+
+The Library of Congress subject headings encode a particular cultural perspective that has been treated as neutral for over a century. Indigenous communities, Black studies scholars, queer archivists, and many others have legitimate and well-documented critiques of mainstream cataloging vocabulary. They have developed their own vocabularies, their own subject headings, their own ways of organizing knowledge about their own materials. Those vocabularies are not wrong. They are different interpretive frames held by communities with legitimate authority over their own knowledge.
+
+SRF's lens architecture is a structural response to this reality. A community authors a lens. That lens captures their vocabulary — their semantic keys, their subject headings, their dimensional placements. An SRF record produced under that lens carries their interpretive frame in the packet. A receiver can query through that lens in the community's own vocabulary. No petition to a standards body. No waiting for LC to add a subject heading. No adoption of someone else's vocabulary as a prerequisite for participation.
+
+**The following are normative statements about lens governance:**
+
+- Lenses are authored by communities, for communities, under their own governance.
+- Peirce-lang provides the packet format, the schema, and the tooling. It does not author lenses, endorse lenses, or arbitrate between lenses.
+- No lens is more authoritative than another by virtue of who published it. The LC lens and an HBCU consortium lens over the same bibliographic record are equally valid interpretive frames. Neither overwrites the other. Both are addressable.
+- Any community may author a lens and publish it. No central authority approves lens content.
+- A lens registry, when it exists, is a phone book — not a standards body. It lists published lenses so they can be discovered. It does not rank them, approve them, or declare any lens canonical.
+- Communities retain interpretive authority over their own knowledge. The architecture exists to make that authority portable and interoperable, not to centralize or replace it.
+
+This is why the lens travels with the packet. A receiver always knows whose interpretive frame produced these facts. They can accept it, query through it, re-interpret through their own lens, or hold multiple lenses simultaneously over the same entity. What they cannot do — and what the architecture will not do for them — is pretend that one interpretive frame is neutral and universal.
+
+That pretense is what the Semantic Web made. SRF explicitly refuses it.
+
+---
+
+## 11. Open Questions (Deferred)
 
 **Record versioning.** When a source record changes and is re-translated, how the new SRF record relates to the old one is unspecified. The URI v1.0 spec includes a `?v=` parameter; the semantics of version succession are deferred.
 
