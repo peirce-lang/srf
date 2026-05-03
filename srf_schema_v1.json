@@ -1,0 +1,232 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/peirce-lang/srf/main/v1/schema.json",
+  "title": "SRF Record",
+  "description": "Semantic Record Format v1.0 — normative wire format for SNF semantic entities. A conforming SRF record carries an entity, its facts, and the provenance of how meaning was assigned, such that any compliant receiver can ingest it without prior knowledge of the source domain.",
+  "type": "object",
+  "required": [
+    "srf_version",
+    "srf_uri",
+    "entity_id",
+    "nucleus",
+    "facts",
+    "provenance"
+  ],
+  "additionalProperties": true,
+  "properties": {
+
+    "srf_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "SRF specification version. Must be '1.0' for records conforming to this schema."
+    },
+
+    "srf_uri": {
+      "type": "string",
+      "pattern": "^srf://[a-zA-Z0-9_\\-\\.]+/[a-zA-Z0-9_\\-\\.]+/[a-zA-Z0-9_\\-\\./:]+$",
+      "description": "Full SRF URI addressing this record. Format: srf://lens_id/source_id/entity_id"
+    },
+
+    "entity_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Stable scoped identifier for this entity. Recommended format: source_type:source_system:local_id. Must be stable for the life of the source record."
+    },
+
+    "nucleus": {
+      "type": "object",
+      "description": "The invariant cross-lens anchor. Survives lens-switching and re-translation. What makes two SRF records from different lenses recognizable as the same underlying entity.",
+      "required": ["type", "value"],
+      "additionalProperties": true,
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The nucleus identifier type. Examples: isbn, tmdb_id, musicbrainz_id, doi, matter_number, docket_id. Open vocabulary — any stable identifier type is valid."
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The identifier value. Always a string, even for numeric identifiers."
+        },
+        "authority": {
+          "type": "string",
+          "description": "The authority that assigned this identifier. Examples: loc.gov, musicbrainz.org, themoviedb.org"
+        }
+      }
+    },
+
+    "facts": {
+      "type": "array",
+      "minItems": 1,
+      "description": "The semantic payload. One or more dimension/semantic_key/value triples. Multiple facts with the same dimension and semantic_key represent multi-valued coordinates.",
+      "items": {
+        "type": "object",
+        "required": ["dimension", "semantic_key", "value"],
+        "additionalProperties": false,
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "enum": ["WHO", "WHAT", "WHEN", "WHERE", "WHY", "HOW"],
+            "description": "The SNF dimension this fact belongs to. Must be one of the six canonical dimensions. A producer that cannot classify a fact into one of these dimensions should not emit it as SRF."
+          },
+          "semantic_key": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "The coordinate name within the dimension. Lowercase, underscore-separated. Examples: author, title, year, director, publisher, matter_type."
+          },
+          "value": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The coordinate value. Always a string. Numeric and boolean values are string-encoded."
+          },
+          "qualifiers": {
+            "type": "object",
+            "description": "Optional key-value pairs that qualify the fact without changing its routing coordinate. Example: {\"role\": \"illustrator\"} on a WHO.contributor fact.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+
+    "provenance": {
+      "type": "object",
+      "description": "Translation provenance. Records how meaning was assigned. A receiver always knows not just what the data says but where it came from and which version of which translator produced it.",
+      "required": [
+        "source",
+        "translated_by",
+        "translator_version",
+        "lens",
+        "translated_at"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Human-readable name of the originating source system. Examples: Library of Congress, TMDB, MusicBrainz."
+        },
+        "translated_by": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Machine identifier of the translator that produced this record. Examples: MARCTranslator, TMDBTranslator, MusicBrainzTranslator."
+        },
+        "translator_version": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "Semantic version of the translator. Load-bearing for federation compatibility checking. Must be semver format: MAJOR.MINOR.PATCH."
+        },
+        "lens": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The lens_id applied during translation. Must match the lens_id in the srf_uri."
+        },
+        "translated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp of translation. Example: 2026-05-03T00:00:00Z"
+        },
+        "source_record_id": {
+          "type": "string",
+          "description": "The identifier of the source record in the originating system."
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "A URL to the source record if web-accessible."
+        }
+      }
+    },
+
+    "alternate_views": {
+      "type": "array",
+      "description": "Known alternate lens views of the same source record. Enables lens discovery without a central registry.",
+      "items": {
+        "type": "object",
+        "required": ["lens", "srf_uri"],
+        "additionalProperties": true,
+        "properties": {
+          "lens": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The lens_id of the alternate view."
+          },
+          "srf_uri": {
+            "type": "string",
+            "pattern": "^srf://[a-zA-Z0-9_\\-\\.]+/[a-zA-Z0-9_\\-\\.]+/[a-zA-Z0-9_\\-\\./:]+$",
+            "description": "The SRF URI of the alternate view."
+          },
+          "label": {
+            "type": "string",
+            "description": "Human-readable label for this lens. Example: HBCU Consortium Subject Headings v1."
+          }
+        }
+      }
+    }
+
+  },
+
+  "examples": [
+    {
+      "srf_version": "1.0",
+      "srf_uri": "srf://fieldguild_v1/tmdb/550",
+      "entity_id": "tmdb:film:550",
+      "nucleus": {
+        "type": "tmdb_id",
+        "value": "550",
+        "authority": "themoviedb.org"
+      },
+      "facts": [
+        { "dimension": "WHO",  "semantic_key": "director", "value": "David Fincher" },
+        { "dimension": "WHAT", "semantic_key": "title",    "value": "Fight Club" },
+        { "dimension": "WHEN", "semantic_key": "year",     "value": "1999" }
+      ],
+      "provenance": {
+        "source":             "TMDB",
+        "translated_by":      "TMDBTranslator",
+        "translator_version": "1.0.0",
+        "lens":               "fieldguild_v1",
+        "translated_at":      "2026-05-03T00:00:00Z",
+        "source_url":         "https://www.themoviedb.org/movie/550"
+      }
+    },
+    {
+      "srf_version": "1.0",
+      "srf_uri": "srf://loc_marc21_v1/marc/15414484",
+      "entity_id": "marc:loc:15414484",
+      "nucleus": {
+        "type":      "isbn",
+        "value":     "9780517596159",
+        "authority": "isbn-international.org"
+      },
+      "facts": [
+        { "dimension": "WHO",  "semantic_key": "author",           "value": "Gagliardi, Tina" },
+        { "dimension": "WHO",  "semantic_key": "contributor",      "value": "Girouard, Patrick",
+          "qualifiers": { "role": "illustrator" } },
+        { "dimension": "WHAT", "semantic_key": "title",            "value": "The Armadillo from Amarillo" },
+        { "dimension": "WHEN", "semantic_key": "publication_date", "value": "1994" },
+        { "dimension": "WHERE","semantic_key": "publication_place","value": "New York" },
+        { "dimension": "HOW",  "semantic_key": "publisher",        "value": "Crown Publishers" }
+      ],
+      "provenance": {
+        "source":             "Library of Congress",
+        "translated_by":      "MARCTranslator",
+        "translator_version": "3.0.0",
+        "lens":               "loc_marc21_v1",
+        "translated_at":      "2026-05-03T00:00:00Z",
+        "source_record_id":   "marc:loc:15414484"
+      },
+      "alternate_views": [
+        {
+          "lens":    "hbcu_v1",
+          "srf_uri": "srf://hbcu_v1/marc/15414484",
+          "label":   "HBCU Consortium Subject Headings v1"
+        }
+      ]
+    }
+  ]
+}
